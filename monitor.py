@@ -339,55 +339,50 @@ def save_state(state: dict) -> None:
     STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2))
 
 
-def push(title: str, body: str, click: str = URL, priority: str = "urgent",
-         email: str = "") -> None:
-    if not NTFY_TOPIC:
-        print("[warn] VISA_NTFY_TOPIC not set -- skipping push. Message was:\n", title, body)
+
+def push(title: str, body: str, click: str = URL,
+         priority: str = "urgent", email: str = "") -> None:
+    import os
+    import json
+    import urllib.request
+
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
+
+    if not token or not chat_id:
+        print("[warn] Telegram credentials not set.")
         return
-    headers = {
-        "Title": title.encode("utf-8").decode("latin-1", "ignore"),
-        "Priority": priority,
-        "Click": click,
+
+    message = f"{title}\n\n{body}\n\n{click}"
+
+    payload = {
+        "chat_id": chat_id,
+        "text": message,
+        "disable_notification": False
     }
-    if email:
-        headers["Email"] = email          # ntfy forwards a copy by e-mail
-    if NTFY_TOKEN:
-        headers["Authorization"] = f"Bearer {NTFY_TOKEN}"
+
     req = urllib.request.Request(
-        f"{NTFY_SERVER}/{urllib.parse.quote(NTFY_TOPIC)}",
-        data=body.encode("utf-8"),
-        headers=headers,
+        f"https://api.telegram.org/bot{token}/sendMessage",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
         method="POST",
     )
+
     with urllib.request.urlopen(req, timeout=20) as r:
-        r.read()
+        result = json.loads(r.read())
+        if not result.get("ok"):
+            raise RuntimeError("Telegram notification failed")
+
+    print("[Telegram] Notification sent successfully.", flush=True)
 
 
 def push_repeated(title: str, body: str, click: str = URL) -> None:
-    """Send the same alert PUSH_REPEAT times, PUSH_INTERVAL seconds apart, so an
-    alert is hard to overlook. Each copy is numbered (i/N). Failures don't abort."""
-    if not NTFY_TOPIC:
-        push(title, body, click)  # prints the "not set" warning once
-        return
-    for i in range(PUSH_REPEAT):
-        suffix = f" ({i + 1}/{PUSH_REPEAT})" if PUSH_REPEAT > 1 else ""
-        # Only the FIRST copy carries the e-mail header -- one e-mail per alert,
-        # not one per repeat.
-        email = EMAIL_TO if i == 0 else ""
-        try:
-            push(title + suffix, body, click, email=email)
-        except Exception as e:
-            print(f"[push] copy {i + 1}/{PUSH_REPEAT} failed: {e}", flush=True)
-            if email:
-                # E-mail forwarding can fail on its own (no ntfy account/token,
-                # quota). It must never take the actual alert down with it.
-                print("[push] retrying copy 1 without e-mail forwarding", flush=True)
-                try:
-                    push(title + suffix, body, click)
-                except Exception as e2:
-                    print(f"[push] retry also failed: {e2}", flush=True)
-        if i < PUSH_REPEAT - 1:
-            time.sleep(PUSH_INTERVAL)
+    """Send one Telegram notification per alert."""
+    try:
+        push(title, body, click)
+    except Exception as e:
+        print(f"[Telegram] Push failed: {type(e).__name__}", flush=True)
+
 
 
 def check_and_notify(data: dict, verbose: bool = True) -> None:
