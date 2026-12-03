@@ -221,7 +221,26 @@ def render_and_extract(page, today: dt.date) -> dict:
 
         if any(m in head for m in CF_MARKERS):
             raise RuntimeError("cloudflare")
+        stage = "opening availability panel"
 
+        print("[DEBUG] Opening availability panel...", flush=True)
+
+        page.get_by_role(
+            "button",
+            name="查看可预约面签位",
+            exact=True,
+        ).click(timeout=20_000)
+
+        print("[DEBUG] Availability panel opened.", flush=True)
+
+        page.wait_for_timeout(3000)
+
+        print("[DEBUG] Panel text:", flush=True)
+        print(
+            page.locator("body").inner_text(timeout=5000)[-10000:],
+            flush=True,
+        )
+        
         stage = "waiting for date buttons"
 
         print("[DEBUG] Waiting for date buttons...", flush=True)
