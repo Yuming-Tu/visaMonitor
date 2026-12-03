@@ -1,4 +1,4 @@
-name: visaMonitor F-1
+name: visaMonitor Shanghai H-1B
 
 # Every 5 minutes. NOTE: GitHub may delay scheduled runs under load, so real
 # cadence can drift to 5-15 min. Keep this repo PUBLIC so Actions minutes stay
@@ -59,9 +59,8 @@ jobs:
         # disclose what you are personally watching. The push topic is a Secret.
         env:
           PLAYWRIGHT_BROWSERS_PATH: /ms-playwright   # use the image's pre-installed browsers
-          VISA_NTFY_TOPIC: ${{ secrets.VISA_NTFY_TOPIC }}
-          VISA_EMAIL: ${{ secrets.VISA_EMAIL }}          # optional e-mail copy of alerts
-          VISA_NTFY_TOKEN: ${{ secrets.VISA_NTFY_TOKEN }}  # required for e-mail forwarding
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           VISA_CITIES: ${{ vars.VISA_CITIES }}
           VISA_TYPE: ${{ vars.VISA_TYPE }}
           VISA_DESC: ${{ vars.VISA_DESC }}
