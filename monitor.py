@@ -201,32 +201,73 @@ def _new_page(browser):
 
 
 def render_and_extract(page, today: dt.date) -> dict:
-    """(Re)load qmq.app on an existing page and return the extracted city rows.
-
-    Raises RuntimeError('cloudflare') on a Cloudflare challenge/rate limit,
-    and RuntimeError('timeout') if the grid never renders. Reusable across many
-    reloads (watch mode) so we keep one browser process open.
-    """
     from playwright.sync_api import TimeoutError as PWTimeout
+
+    stage = "page.goto"
+
     try:
-        page.goto(URL, wait_until="domcontentloaded", timeout=60_000)
-        head = (page.content()[:4000] if page.content() else "")
+        print("[DEBUG] Opening QMQ...", flush=True)
+
+        page.goto(
+            URL,
+            wait_until="domcontentloaded",
+            timeout=60_000,
+        )
+
+        print(f"[DEBUG] URL: {page.url}", flush=True)
+        print(f"[DEBUG] Title: {page.title()}", flush=True)
+
+        head = page.content()[:4000]
+
         if any(m in head for m in CF_MARKERS):
             raise RuntimeError("cloudflare")
-        # Wait for the grid to populate: a city card shows its date count.
+
+        stage = "waiting for date buttons"
+
+        print("[DEBUG] Waiting for date buttons...", flush=True)
+
         page.wait_for_function(
             "() => Array.from(document.querySelectorAll('button'))"
             ".some(b => /\\d[\\d,]*\\s*个可用日期/.test(b.textContent))",
             timeout=45_000,
         )
+
+        print("[DEBUG] Date buttons found.", flush=True)
+
+        stage = "waiting for F-1"
+
         page.wait_for_function(
-            "() => document.body.innerText.includes('F-1')", timeout=20_000
+            "() => document.body.innerText.includes('F-1')",
+            timeout=20_000,
         )
+
+        print("[DEBUG] Grid loaded.", flush=True)
+
         return page.evaluate(EXTRACT_JS)
+
     except PWTimeout:
-        body = (page.content()[:4000] if page.content() else "")
+        print(f"[DEBUG] Timeout at: {stage}", flush=True)
+
+        try:
+            print("[DEBUG] Page text:", flush=True)
+            print(
+                page.locator("body").inner_text(timeout=5000)[:5000],
+                flush=True,
+            )
+
+            print("[DEBUG] Button texts:", flush=True)
+            print(
+                page.locator("button").all_text_contents()[:50],
+                flush=True,
+            )
+        except Exception as e:
+            print(f"[DEBUG] Inspection failed: {e}", flush=True)
+
+        body = page.content()[:4000]
+
         if any(m in body for m in CF_MARKERS):
             raise RuntimeError("cloudflare")
+
         raise RuntimeError("timeout")
 
 
