@@ -14,7 +14,7 @@ on:
         description: "monitor = alert only if a date qualifies; status = push earliest slot per location"
         type: choice
         default: monitor
-        options: [monitor, status, emergency-status]
+        options: [monitor, status, emergency-status, test]
 
 concurrency:
   group: visamonitor
@@ -74,6 +74,7 @@ jobs:
         # Scheduled runs have no inputs, so mode is empty -> "monitor".
         run: |
           case "${{ inputs.mode }}" in
+            test)             python monitor.py --test-push ;;
             status)           python monitor.py --check ;;
             emergency-status) python monitor.py --check --emergency ;;
             *)                python monitor.py --once ;;
