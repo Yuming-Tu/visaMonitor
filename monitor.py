@@ -225,6 +225,20 @@ def render_and_extract(page, today: dt.date) -> dict:
 
         print("[DEBUG] Opening availability panel...", flush=True)
 
+        # Dismiss the announcement popup
+        try:
+            page.get_by_role(
+                "button",
+                name="我已知悉",
+                exact=True,
+            ).click(timeout=5000)
+
+            print("[DEBUG] Popup dismissed.", flush=True)
+
+        except PWTimeout:
+            print("[DEBUG] No popup dismissed.", flush=True)
+
+        # Open the availability panel
         page.get_by_role(
             "button",
             name="查看可预约面签位",
