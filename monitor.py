@@ -775,7 +775,7 @@ def main() -> None:
     if args.test_push:
         push("visaMonitor test",
              f"Monitoring {VISA_PREFIX} [{DESC_CONTAINS}] in {'/'.join(CITIES)} for dates by {CUTOFF}.")
-        print("test push sent (if VISA_NTFY_TOPIC set)")
+        print("Telegram test push completed.")
         return
 
     if args.check:
